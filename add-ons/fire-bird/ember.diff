@@ -1,0 +1,40 @@
+diff -u a/game/src/enemies.js b/game/src/enemies.js
+--- a/game/src/enemies.js
++++ b/game/src/enemies.js
+@@ -206,4 +206,11 @@
+   fire(o) { const g = this.g, P = g.player, d = this.dir.clone(), h = g.level.world.solids.ray(o, d, 120), L = h ? h.t : 120; const e = o.clone().addScaledVector(d, L); g.audio.play('lance', { at: o, vol: .9, rate: 1.35, send: .7, fall: .02 }); g.fx.beam(o, e, [1.4, 3.6, 5.5], .06, .5); g.fx.light(o, '#9fdcff', 120, 9, 18); let best = 9; for (const y of [.35, .9, P.h - .1]) { const c = v3(P.pos.x, P.pos.y + y, P.pos.z).sub(o), t = c.dot(d); if (t > 0 && t < L + .5) best = Math.min(best, c.addScaledVector(d, -t).length()); } if (best < .46) { P.hurt(26, o); return; } if (best < 1.6) g.audio.play('swish', { vol: .9, rate: 1.8 }); if (h) { g.fx.impact(h, d, true); g.fx.spark(h.p, 12, { col: [1.5, 3, 5] }); for (const j of g.level.world.jars) if (!j.c.off && j.c === h.c) g.breakJar(j, d); } }
+ }
+ 
+-export const KINDS = { unfired: Unfired, dancer: Dancer, crucible: Crucible, swallow: Swallow, mender: Mender, vane: Vane };
++class Ember extends Swallow { // big, slow and lit; it marks where you stand, and that spot burns .7 s later
++  constructor(g, x, z) { super(g, x, z); this.kind = 'ember'; this.max = this.hp = 40; this.root.scale.setScalar(2.4); this.hits[0].r = .8; this.drip = 1.5; }
++  update(dt) { super.update(dt * .6); for (const u of this.u) u.uHeat.value = .9;
++    if ((this.drip -= dt) < 0 && this.los && this.dist < 16) { const g = this.g, p = g.player.pos.clone(); this.drip = 3; p.y = g.level.world.solids.ground(p.x, p.z, p.y + .5); if (p.y < -50) { if (g.player.air > .2) return; p.y = g.player.pos.y; }
++      g.fx.tracer(this.center, p); g.audio.play('lob', { at: this.center, vol: .9 }); g.fx.ring(p.clone().setY(p.y + .3), 1.6, undefined, .7); g.later(.7, () => { g.fx.pool(p, 1.6, 4); g.audio.play('sizzle', { at: p, vol: .5 }); }); } }
++}
++
++export const KINDS = { unfired: Unfired, dancer: Dancer, crucible: Crucible, swallow: Swallow, mender: Mender, vane: Vane, ember: Ember };
+diff -u a/game/src/levels.js b/game/src/levels.js
+--- a/game/src/levels.js
++++ b/game/src/levels.js
+@@ -62,7 +62,7 @@
+     talk: [{ at: [0, 52, 7], say: [['Odile', 'Who was the big one?'], ['Thimble', 'The first master. They fired him standing up. He asked them to.']] }, { at: [0, -14, 7], say: [['Thimble', 'The maples went red the week the potters left. They never went back.']] }, { at: [-22, -78, 12], say: [['Odile', 'Somebody left their supper.'], ['Thimble', 'They all did.']] }],
+     fights: [
+       { id: 'a', at: [0, 32, 12], check: v3(0, .6, 47), goal: 'Something is standing in the garden', posed: [['dancer', -3, 22, 0], ['dancer', 11, 18, 2]], waves: [[['dancer', 0, 14], ['dancer', -16, 14]], [['dancer', 19, 38], ['dancer', -19, 38], ['crucible', 0, 12]]], say: [['Thimble', 'That one was facing the other way when we landed.'], ['Thimble', 'They hold still when they think you are looking. Heat the glaze, then break it.']], done: 'Climb the stair to the upper court' },
+-      { id: 'b', at: [0, -3, 11], check: v3(0, 1, 12), goal: 'Clear the upper court', posed: [['dancer', -12, -14, 1], ['crucible', 12, -26, 0]], waves: [[['dancer', 20, -26], ['dancer', -19, -30], ['swallow', 0, -30], ['swallow', 2, -31], ['swallow', -2, -31]], [['crucible', -13, -30], ['dancer', 19, -5], ['dancer', -5, -32], ['dancer', 8, -32]]], say: [['Thimble', 'Knocking. Hear it? Two short means they have your left side.']], done: 'Pass the gate', open: 'gateB' },
++      { id: 'b', at: [0, -3, 11], check: v3(0, 1, 12), goal: 'Clear the upper court', posed: [['dancer', -12, -14, 1], ['crucible', 12, -26, 0]], waves: [[['dancer', 20, -26], ['dancer', -19, -30], ['ember', 0, -30], ['swallow', 2, -31], ['swallow', -2, -31]], [['crucible', -13, -30], ['dancer', 19, -5], ['dancer', -5, -32], ['dancer', 8, -32]]], say: [['Thimble', 'Knocking. Hear it? Two short means they have your left side.']], done: 'Pass the gate', open: 'gateB' },
+       { id: 'c', at: [0, -44, 10], check: v3(0, 4, -33), goal: 'Shoot out the three brass spyholes on the great kiln', kiln: true, posed: [['dancer', -9, -56, 0], ['dancer', 9, -56, 0], ['crucible', 0, -53, 0]], waves: [[['swallow', 0, -80], ['swallow', 4, -80], ['swallow', -4, -80], ['dancer', 20, -80], ['dancer', -20, -80]], [['mender', 0, -84], ['crucible', 18, -80], ['dancer', 12, -82], ['dancer', -12, -82]]], say: [['Thimble', 'That is Old Marguerite. She has not gone out in ninety years. Blind her and she will choke.']], done: 'Walk into the fire. It leads down.' },
+     ], next: 1, storyIn: [['Thimble', 'There. Saltmere. The potters left. The pots did not.'], ['Odile', 'How many kilns still lit?'], ['Thimble', 'All of them. They want white, Odile. The truest white there is takes bone.']] };
+ }
+diff -u a/game/src/main.js b/game/src/main.js
+--- a/game/src/main.js
++++ b/game/src/main.js
+@@ -39,7 +39,7 @@
+   }
+   // Draw one of everything, unculled, behind the loading card. Drivers build a pipeline on first draw, and that must not happen mid-fight.
+   warm() {
+-    const [x, , z] = this.level.envPos, a = ['dancer', 'crucible', 'swallow', 'mender', 'unfired', 'vane'].map((k, i) => new KINDS[k](this, x + i * 3 - 4, z - 6, 0)), models = Object.values(this.arsenal.models).map(m => m.g), vis = models.map(g => g.visible), seen = [];
++    const [x, , z] = this.level.envPos, a = ['dancer', 'crucible', 'swallow', 'mender', 'unfired', 'vane', 'ember'].map((k, i) => new KINDS[k](this, x + i * 3 - 4, z - 6, 0)), models = Object.values(this.arsenal.models).map(m => m.g), vis = models.map(g => g.visible), seen = [];
+     for (const e of a) if (e.line) e.line.visible = true; models.forEach(g => { g.visible = true; }); this.arsenal.root.visible = this.arsenal.ham.visible = true; this.fx.shard(v3(x, 2, z - 4), v3(), .1); this.fx.pool(v3(x, 1, z - 4), 1, .1); this.fx.blob(v3(x, 3, z - 4), v3()); this.fx.dmesh.count = 1; this.fx.P.add({ p: v3(x, 2, z - 5), size: .2, col: [1, 1, 1] }); this.fx.P.update(.001);
+     for (const s of [this.scene, this.fxScene]) s.traverse(o => { if (o.isMesh && o.frustumCulled) { seen.push(o); o.frustumCulled = false; } });
+     this.camera.position.set(x, 4, z); this.camera.rotation.set(0, 0, 0); this.player.eye.copy(this.camera.position); this.sunAt(this.player.eye); for (let i = 0; i < 2; i++) this.pipe.render(this.scene, this.fxScene, this.camera, this.sun); this.renderer.getContext().finish();
